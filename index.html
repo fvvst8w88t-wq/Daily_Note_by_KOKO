@@ -694,6 +694,13 @@
       z-index: 41;
       transition: box-shadow 0.18s ease, opacity 0.18s ease;
     }
+    html, body { overscroll-behavior-y: contain; }
+    .mover { align-self: flex-start; }
+    .mover .grip { touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab;
+      width: 22px; height: 22px; display: flex; align-items: center; justify-content: center;
+      font-size: 13px; color: var(--text-muted); }
+    .swipe-track[data-swipe-kind="task"] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    .meta-row .sub-toggle-pill { margin: 0; padding: 2px 7px; gap: 4px; font-size: 0.68rem; line-height: 1.3; white-space: nowrap; }
     .swipe-shell.is-drop-settle > .swipe-track { transition: transform 0.32s var(--spring); }
 
     /* =====================================================================
@@ -750,7 +757,7 @@
     .nav-tab.active svg { transform: translateY(-1px) scale(1.08); transition: transform 0.28s var(--spring); }
 
     /* =====================================================================
-     *  4. ORGANIZED ICON-ONLY VERTICAL FLOATING ACTION MENU (ZERO OVERLAP)
+     *  4. CURVED FLOATING ACTION MENU WITH LABELS
      * ===================================================================== */
     .fab-backdrop {
       position: fixed; inset: 0; z-index: 94;
@@ -763,40 +770,42 @@
     .fab-wrap {
       position: fixed; right: 16px;
       bottom: calc(74px + env(safe-area-inset-bottom, 0px));
-      z-index: 95;
-      display: flex; flex-direction: column; align-items: center;
-      gap: 10px;
-      pointer-events: none;
+      z-index: 95; width: 52px; height: 52px; pointer-events: none;
     }
-    .fab-stack {
-      display: flex; flex-direction: column; align-items: center;
-      gap: 10px;
-      pointer-events: none;
-    }
+    /* Buttons fan out on a curve around the plus button */
     .fab-item {
+      position: absolute; left: 3px; top: 3px;
       width: 46px; height: 46px; border-radius: 50%;
       border: 1px solid var(--border);
       background: var(--surface); color: var(--text);
       display: flex; align-items: center; justify-content: center;
       box-shadow: 0 8px 20px -6px rgba(30, 40, 34, 0.22);
-      cursor: pointer;
-      opacity: 0; pointer-events: none;
-      transform: translateY(16px) scale(0.5);
-      transition: transform 0.34s var(--spring), opacity 0.2s ease, background 0.16s ease;
+      cursor: pointer; font-family: inherit; padding: 0;
+      opacity: 0; visibility: hidden; transform: translate(0, 0) scale(0.4);
+      transition: transform 0.34s var(--spring), opacity 0.2s ease, visibility 0.2s;
     }
-    .fab-item:active { transform: scale(0.9); background: var(--surface-subtle); }
-    .fab-wrap.open .fab-stack { pointer-events: auto; }
+    .fab-label {
+      position: absolute; top: calc(100% + 3px); left: 50%; transform: translateX(-50%);
+      padding: 1px 7px; border-radius: var(--radius-pill);
+      background: var(--surface); border: 1px solid var(--border); color: var(--text);
+      font-size: 0.7rem; font-weight: 700; white-space: nowrap;
+    }
     .fab-wrap.open .fab-item {
-      opacity: 1; pointer-events: auto;
-      transform: translateY(0) scale(1);
+      opacity: 1; visibility: visible; pointer-events: auto;
+      transform: translate(var(--x), var(--y)) scale(1);
     }
-    .fab-wrap.open .fab-item:nth-child(4) { transition-delay: 0.02s; }
-    .fab-wrap.open .fab-item:nth-child(3) { transition-delay: 0.055s; }
-    .fab-wrap.open .fab-item:nth-child(2) { transition-delay: 0.09s; }
-    .fab-wrap.open .fab-item:nth-child(1) { transition-delay: 0.125s; }
+    /* Even 30-degree steps on a quarter circle, radius 150px */
+    .fab-item:nth-child(1) { --x: 0px;    --y: -150px; }
+    .fab-item:nth-child(2) { --x: -75px;  --y: -130px; }
+    .fab-item:nth-child(3) { --x: -130px; --y: -75px; }
+    .fab-item:nth-child(4) { --x: -150px; --y: 0px; }
+    .fab-wrap.open .fab-item:nth-child(2) { transition-delay: 0.03s; }
+    .fab-wrap.open .fab-item:nth-child(3) { transition-delay: 0.06s; }
+    .fab-wrap.open .fab-item:nth-child(4) { transition-delay: 0.09s; }
 
     .fab-main {
-      pointer-events: auto;
+      touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+      position: relative; pointer-events: auto;
       width: 52px; height: 52px; border-radius: 50%;
       border: none; background: var(--primary); color: #fff;
       display: flex; align-items: center; justify-content: center;
@@ -1188,15 +1197,19 @@
     <div class="fab-stack" aria-label="Quick add options">
       <button type="button" class="fab-item" onclick="openQuickAdd('alert')" aria-label="New Alert" title="New Alert">
         <svg class="ico" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span class="fab-label">Alert</span>
       </button>
       <button type="button" class="fab-item" onclick="openQuickAdd('task')" aria-label="New Task" title="New Task">
         <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 10h8M8 14h5"/></svg>
+        <span class="fab-label">Task</span>
       </button>
       <button type="button" class="fab-item" onclick="openQuickAdd('event')" aria-label="New Event" title="New Event">
         <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+        <span class="fab-label">Event</span>
       </button>
       <button type="button" class="fab-item" onclick="openQuickAdd('priority')" aria-label="New Priority" title="New Priority">
         <svg class="ico" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        <span class="fab-label">Priority</span>
       </button>
     </div>
     <button type="button" class="fab-main" id="fab-main" aria-label="Quick Add" title="Quick Add">
@@ -1516,14 +1529,27 @@
         updateNotifUI();
         playSound(res === "granted" ? "done" : "tap");
         showToast(res === "granted" ? "Notifications enabled!" : res === "denied" ? "Blocked in browser settings" : "Permission dismissed");
+        if (res === "granted") showSystemNotification("Daily Planner", "Notifications are on.");
       }).catch(() => {});
     };
+    // Android Chrome only allows notifications through a service worker (sw.js)
+    const swReg = "serviceWorker" in navigator
+      ? navigator.serviceWorker.register("./sw.js").then(() => navigator.serviceWorker.ready).catch(() => null)
+      : Promise.resolve(null);
+    async function showSystemNotification(title, body) {
+      const opts = { body: body || "", vibrate: [150, 80, 150] };
+      try {
+        const reg = await swReg;
+        if (reg) await reg.showNotification(title, opts);
+        else new Notification(title, opts);
+      } catch { showToast("Phone notification could not be shown"); }
+    }
     window.fireNotification = (title, body) => {
       playSound("bell"); haptic(180);
       document.getElementById("reminder-text").textContent = body ? `${title} · ${body}` : title;
       document.getElementById("reminder-banner").classList.add("show");
       if (getNotifState() === "granted") {
-        try { new Notification(title, { body: body || "" }); } catch {}
+        showSystemNotification(title, body);
       }
     };
     window.sendTestNotification = () => {
@@ -1675,6 +1701,7 @@
     const pullEl = document.getElementById("pull-indicator");
     window.addEventListener("touchstart", e => { pullY0 = window.scrollY === 0 ? e.touches[0].clientY : null; }, { passive: true });
     window.addEventListener("touchmove", e => {
+      if (dragState?.active) { pullY0 = null; pullEl.classList.remove("show"); return; }
       if (pullY0 === null) return;
       if (e.touches[0].clientY - pullY0 > 70) pullEl.classList.add("show");
     }, { passive: true });
@@ -1747,10 +1774,31 @@
 
     const fabWrap = document.getElementById("fab-wrap"), fabBack = document.getElementById("fab-backdrop");
     const closeFab = () => { fabWrap.classList.remove("open"); fabBack.classList.remove("open"); };
-    document.getElementById("fab-main").onclick = () => {
-      const open = fabWrap.classList.toggle("open");
+    // Tasks, Focus, Events, Alerts: tap adds to that tab, hold opens the menu.
+    // Today and Notes: tap opens the menu.
+    const TAB_ADD = { "view-todos": "task", "view-priorities": "priority", "view-time": "event", "view-reminders": "alert" };
+    const fabMain = document.getElementById("fab-main");
+    const currentAddKind = () => TAB_ADD[document.querySelector(".section-view.active")?.id];
+    function setFab(open) {
+      fabWrap.classList.toggle("open", open);
       fabBack.classList.toggle("open", open);
       playSound("tap"); haptic(8);
+    }
+    let holdTimer = null, held = false;
+    const cancelHold = () => { clearTimeout(holdTimer); holdTimer = null; };
+    fabMain.addEventListener("pointerdown", e => {
+      held = false; cancelHold();
+      if (e.button !== 0 || !currentAddKind() || fabWrap.classList.contains("open")) return;
+      holdTimer = setTimeout(() => { held = true; setFab(true); }, 450);
+    });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(t => fabMain.addEventListener(t, cancelHold));
+    fabMain.addEventListener("contextmenu", e => e.preventDefault());
+    fabMain.onclick = () => {
+      if (held) { held = false; return; }
+      if (fabWrap.classList.contains("open")) return setFab(false);
+      const kind = currentAddKind();
+      if (kind) openQuickAdd(kind);
+      else setFab(true);
     };
     fabBack.onclick = closeFab;
 
@@ -1877,6 +1925,8 @@
       ds.row.style.transform = "translateY(0px)";
       setTimeout(() => ds.shell.classList.remove("is-drop-settle"), 320);
 
+      if (!ds.moved) return;
+
       // Persist new custom order so default priority sorting stops overriding it
       const newVisibleIds = [...ds.container.querySelectorAll(".swipe-shell > [data-swipe-kind='task']")]
         .map(el => el.dataset.swipeId);
@@ -1893,7 +1943,8 @@
     }
 
     document.addEventListener("pointerdown", e => {
-      if (e.target.closest("button,input,textarea,select,.status-pill,.tag-chip,.subtask-item,.mover,.sub-toggle-pill")) return;
+      const grip = e.target.closest(".grip");
+      if (!grip && e.target.closest("button,input,textarea,select,.status-pill,.tag-chip,.subtask-item,.mover,.sub-toggle-pill")) return;
       const row = e.target.closest(".swipe-track[data-swipe-kind]");
       if (!row) return;
       const shell = row.parentElement, container = shell.parentElement;
@@ -1906,8 +1957,9 @@
           pointerId: e.pointerId,
           x0: e.clientX, y0: e.clientY, lastY: e.clientY,
           active: false,
-          timer: setTimeout(activateDrag, 280)
+          timer: grip ? null : setTimeout(activateDrag, 280)
         };
+        if (grip) { sw = null; activateDrag(); }
       }
     }, { passive: true });
 
@@ -1924,10 +1976,10 @@
             const rect = sib.getBoundingClientRect(), mid = rect.top + rect.height / 2;
             const goingDown = e.clientY > dragState.lastY;
             if (goingDown && e.clientY > mid && (sib.compareDocumentPosition(dragState.shell) & Node.DOCUMENT_POSITION_PRECEDING)) {
-              sib.after(dragState.shell); dragState.y0 += rect.height + 7;
+              sib.after(dragState.shell); dragState.moved = true; dragState.y0 += rect.height + 7;
               dragState.row.style.transform = `translateY(${e.clientY - dragState.y0}px) scale(1.03)`; haptic(8); break;
             } else if (!goingDown && e.clientY < mid && (sib.compareDocumentPosition(dragState.shell) & Node.DOCUMENT_POSITION_FOLLOWING)) {
-              sib.before(dragState.shell); dragState.y0 -= rect.height + 7;
+              sib.before(dragState.shell); dragState.moved = true; dragState.y0 -= rect.height + 7;
               dragState.row.style.transform = `translateY(${e.clientY - dragState.y0}px) scale(1.03)`; haptic(8); break;
             }
           }
@@ -1984,7 +2036,7 @@
     });
 
     document.addEventListener("click", e => {
-      if (e.target.closest("button,input,select,.status-pill,.sub-toggle-pill")) return;
+      if (e.target.closest("button,input,select,.status-pill,.sub-toggle-pill,.mover")) return;
       const row = e.target.closest("[data-swipe-kind]"); if (!row) return;
       const key = row.dataset.swipeKind + row.dataset.swipeId, now = Date.now();
       if (lastTap.key === key && now - lastTap.t < 320) {
@@ -1993,6 +2045,10 @@
         lastTap = { key: "", t: 0 };
       } else lastTap = { key, t: now };
     });
+
+    // While a task is being dragged, stop the page scrolling and the long-press menu
+    document.addEventListener("touchmove", e => { if (dragState?.active) e.preventDefault(); }, { passive: false });
+    document.addEventListener("contextmenu", e => { if (dragState) e.preventDefault(); });
 
     function moveTaskById(id, dir) {
       const list = [...getVisibleTodos(selectedDate)];
@@ -2096,14 +2152,14 @@
         const isOpen = expandedDashSubtasks.has(t.id);
         const subToggle = subs.length ? `
           <button type="button" class="sub-toggle-pill ${isOpen?"open":""}" onclick="toggleDashSubtasks(event,'${escArg(t.id)}')">
-            <span class="sub-mini-dots">${subs.slice(0, 6).map(s => `<span class="sub-mini-dot" style="background:${STATUS_META[getEffectiveStatus(s)].color}"></span>`).join("")}</span>
-            <span>Subtasks ${subDone}/${subs.length}</span>
+            <span>Sub ${subDone}/${subs.length}</span>
             <span class="sub-chev">▾</span>
           </button>` : "";
         return `<div class="row-card todo-card accent-${st}" data-swipe-kind="task" data-swipe-id="${esc(t.id)}">
           <div class="todo-head">
             <div class="mover">
               <button type="button" onclick="moveTaskById('${escArg(t.id)}',-1)" ${idx===0?"disabled":""} aria-label="Move up">▲</button>
+              <span class="grip" title="Drag to reorder" aria-hidden="true">⠿</span>
               <button type="button" onclick="moveTaskById('${escArg(t.id)}',1)" ${idx===ft.length-1?"disabled":""} aria-label="Move down">▼</button>
             </div>
             <button type="button" class="chk ${isDoneTask(t)?"checked":""}" onclick="toggleTodo('${escArg(t.id)}')" aria-label="Toggle task">${isDoneTask(t)?ICONS.check:""}</button>
@@ -2112,9 +2168,9 @@
               <div class="meta-row">
                 <span class="badge badge-${esc(t.category)}">${esc(t.category)}</span>
                 ${statusPillHtml(st, `openStatusPopover(event,{kind:'todo',taskId:'${escArg(t.id)}',currentStatus:'${st}'})`)}
+                ${subToggle}
                 ${(t.tags||[]).map(tg=>`<span class="tag-chip" style="background:${tg.color}20;color:${tg.color}">${esc(tg.text)}</span>`).join("")}
               </div>
-              ${subToggle}
             </div>
             <button type="button" class="btn btn-ghost danger btn-ico" onclick="deleteTodo('${escArg(t.id)}')" aria-label="Delete">${ICONS.x}</button>
           </div>
@@ -2160,6 +2216,7 @@
           <div class="todo-head">
             <div class="mover">
               <button type="button" onclick="moveTaskById('${escArg(t.id)}',-1)" ${idx===0?"disabled":""} aria-label="Move up">▲</button>
+              <span class="grip" title="Drag to reorder" aria-hidden="true">⠿</span>
               <button type="button" onclick="moveTaskById('${escArg(t.id)}',1)" ${idx===ft.length-1?"disabled":""} aria-label="Move down">▼</button>
             </div>
             <button type="button" class="chk ${isDoneTask(t)?"checked":""}" onclick="toggleTodo('${escArg(t.id)}')" aria-label="Toggle task">${isDoneTask(t)?ICONS.check:""}</button>
