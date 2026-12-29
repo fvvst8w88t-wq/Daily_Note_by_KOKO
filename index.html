@@ -2,7 +2,7 @@
 <html lang="en" data-theme="light" data-accent="terracotta" data-surface="alabaster" data-card="soft">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Daily Planner &amp; Notes</title>
 
   <!-- Standalone PWA / Home Screen App -->
@@ -145,7 +145,17 @@
     body.contrast { --text: #000; --text-muted: #222; --text-subtle: #333; --border: #555; }
     [data-theme="dark"] body.contrast { --text: #fff; --text-muted: #eee; --text-subtle: #ddd; --border: #bbb; }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    * {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
     html { font-size: var(--base-font); min-height: 100%; scroll-behavior: smooth; }
 
     /* 1. Disable accidental text selection everywhere for smooth drag & drop */
@@ -473,7 +483,7 @@
     .input, select, textarea {
       width: 100%; background: var(--surface-subtle); border: 1px solid var(--border);
       border-radius: 12px; padding: 10px 12px;
-      font-family: inherit; font-size: 0.92rem; color: var(--text); outline: none;
+      font-family: inherit; font-size: 16px; color: var(--text); outline: none;
       transition: border-color 0.18s ease, background 0.18s ease;
     }
     .input:focus, select:focus, textarea:focus { border-color: var(--primary); background: var(--surface); }
@@ -485,7 +495,7 @@
       letter-spacing: normal;
       word-break: break-word;
       overflow-wrap: break-word;
-      font-size: 1rem;
+      font-size: 16px;
       padding: 14px;
       resize: vertical;
       min-height: 240px;
@@ -1674,11 +1684,53 @@
       const sel = wrap.querySelector(".is-selected");
       if (sel) wrap.scrollTo({ left: Math.max(0, sel.offsetLeft - wrap.clientWidth / 2 + sel.offsetWidth / 2), behavior: "smooth" });
     }
+    function carryOverUnfinishedTasks(targetDate) {
+  // Only auto-carry into today so future dates stay clean
+     if (targetDate !== todayStr) return;
+
+  // Find the most recent saved date strictly before today
+       const prevDates = allSavedDates
+        .filter(d => d < targetDate)
+       .sort((a, b) => b.localeCompare(a));
+      if (!prevDates.length) return;
+
+        const prevData = loadDay(prevDates[0]);
+        const existingKeys = new Set(
+    (currentDayData.todos || []).flatMap(t => [t.id, t.rootId].filter(Boolean))
+  );
+       const removedKeys = new Set(currentDayData.removed || []);
+
+       const toCarry = (prevData.todos || []).filter(t => {
+       const key = t.rootId || t.id;
+       const isRepeated = Boolean(t.recurringTemplateId || t.isRecurring || t.repeat);
+
+     if (isRepeated) return false;          // Skip repeated tasks even if unfinished
+     if (isDoneTask(t)) return false;       // Skip completed tasks
+     if (isTaskDeleted(t)) return false;    // Skip deleted tasks
+     if (existingKeys.has(key) || existingKeys.has(t.id)) return false; // Prevent duplicates
+     if (removedKeys.has(key) || removedKeys.has(t.id)) return false;   // Respect manual removal
+
+     return true;
+  });
+
+     if (!toCarry.length) return;
+
+       const carriedCopies = toCarry.map(t => ({
+        ...clone(t),
+       id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+       rootId: t.rootId || t.id,
+       carriedFrom: prevDates[0]
+  }));
+
+  currentDayData.todos = [...carriedCopies, ...(currentDayData.todos || [])];
+  saveDay(targetDate, currentDayData);
+}
 
     function switchDate(d) {
       if (!d) return;
       selectedDate = d; selectedTag = "ALL";
       currentDayData = loadDay(d);
+      carryOverUnfinishedTasks(d);
       const dt = parseDate(d);
       document.getElementById("header-month-label").textContent = d === todayStr ? "Today" : dt.toLocaleDateString(undefined, { month: "short", day: "numeric" });
       document.getElementById("hero-date-title").textContent = d === todayStr ? "Today · " + dt.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) : dt.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
@@ -2292,7 +2344,13 @@
     window.deleteTodo = id => {
       const u = captureUndo();
       const t = currentDayData.todos.find(x => x.id === id);
-      if (t) { deletedTaskKeys.push(t.id); if (t.recurringTemplateId) stoppedRecurringIds.push(t.recurringTemplateId); persistMeta(); }
+      if (t) {
+      deletedTaskKeys.push(t.id);
+      if (t.rootId && t.rootId !== t.id) deletedTaskKeys.push(t.rootId);
+     if (t.recurringTemplateId) stoppedRecurringIds.push(t.recurringTemplateId);
+      persistMeta();
+    }
+
       currentDayData.todos = currentDayData.todos.filter(x => x.id !== id);
       playSound("delete"); syncAll(); showUndo("Task deleted", () => restoreUndo(u));
     };
